@@ -13,7 +13,9 @@ def main():
         save_config(ssid, bssid)
         print(f"Selected SSID: '{ssid}', BSSID: {bssid}")
     else:
-        print(f"Configuration already exists in '{CONFIG_FILE}'.")
+        print(f"Configuration already exists in '{CONFIG_FILE}'.\n If you want to change the Target device delete the file '{CONFIG_FILE}'")
+        # if checkWifi == '3A:A2:21:66:3A:23': Here the static bssid will be replaced by the confg file and the check wifi will only include the bssid, right now check wifi is giving both ssid and bssid 
+        # SSID has no requirments as it is only used so the user can find which wifi to connect to.
 
 if __name__ == '__main__':
     main()

@@ -17,8 +17,11 @@ def list_networks():
                 if not line.strip():
                     continue
                 ssid, bssid = line.split(':', 1)
+                ssid = ssid.replace('\\:', ':')  # fixed escaped colons in SSID 
+                bssid = bssid.replace('\\:', ':')  # fixed escaped colons in BSSID // without this the output will be '1E\:33\:F7\:92\:24\:G7'
                 networks.append((ssid, bssid))
-        except subprocess.CalledProcessError:
+
+        except subprocess.CalledProcessError: #error catching I still have to better understand this
             print("Error fetching Wi-Fi networks.")
     else:
         print("Bro, you really need to switch to Linux. Once you get the hang of it, there's no going back.")
@@ -31,8 +34,9 @@ def check_connected():
             out = subprocess.check_output(cmd, text=True)
             for line in out.splitlines():
                 parts = line.split(':', 2)
-                if parts[0] == '*':
-                    return f"{parts[1]} ({parts[2]})"
+                ssid = parts[1].replace('\\:', ':') # fixed escaped colons in SSID 
+                bssid = parts[2].replace('\\:', ':').upper()# fixed escaped colons in BSSID // without this the output will be '1E\:33\:F7\:92\:24\:G7'
+                return f"{ssid} ({bssid})"
         except subprocess.CalledProcessError:
             print("Error checking connected Wi-Fi.")
     return None
