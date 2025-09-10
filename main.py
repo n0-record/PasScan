@@ -1,21 +1,47 @@
-from check_things import list_networks, select_wifi, save_config, CONFIG_FILE, check_connected
+import check_things as ct
 import os
+import configparser
+import capture
+import extract
 
-def main():
-    print("Currently connected Wi-Fi:", check_connected())
+def set_config():
+    print("Currently connected Wi-Fi:", ct.check_connected(mode="both"))
 
-    if not os.path.isfile(CONFIG_FILE):
-        networks = list_networks()
+    if not os.path.isfile(ct.CONFIG_FILE):
+        networks = ct.list_networks()
         if not networks:
             print("No Wi-Fi networks found or unsupported OS.")
             return
-        ssid, bssid = select_wifi(networks)
-        save_config(ssid, bssid)
+        ssid, bssid = ct.select_wifi(networks)
+        adapter = ct.find_adapter()
+        ct.save_config(ssid, bssid, adapter)
         print(f"Selected SSID: '{ssid}', BSSID: {bssid}")
     else:
-        print(f"Configuration already exists in '{CONFIG_FILE}'.\n If you want to change the Target device delete the file '{CONFIG_FILE}'")
-        # if checkWifi == '3A:A2:21:66:3A:23': Here the static bssid will be replaced by the confg file and the check wifi will only include the bssid, right now check wifi is giving both ssid and bssid 
-        # SSID has no requirments as it is only used so the user can find which wifi to connect to.
+        print(f"Configuration already exists in '{ct.CONFIG_FILE}'.\n"
+              f"If you want to change the Target device, delete '{ct.CONFIG_FILE}'")
+
+def main():
+    set_config()
+    config = configparser.ConfigParser()
+    config.read(ct.CONFIG_FILE)
+
+    bssid = config["WiFi"]["BSSID"]
+    adapter = config["Adapter"]["Adapter"]
+
+    if ct.check_connected() == bssid:
+        print("Target Detected → Starting packet capture")
+        proc, outfile, bssid, adapter = capture.start_capture()
+        if proc:
+            print("[+] Capture started. Press Ctrl+C to stop.")
+    else:
+        print("Target not detected → Running extraction")
+        # extract recent pcap file
+        import glob
+        pcaps = sorted(glob.glob("capture_*.pcap"))
+        if pcaps:
+            extract.analyze_pcap(pcaps[-1])
+        else:
+            print("[-] No pcap files found for extraction.")
 
 if __name__ == '__main__':
     main()
